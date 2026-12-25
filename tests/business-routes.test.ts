@@ -1,7 +1,12 @@
 import type { Request, Response } from 'express';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 
 jest.mock('../src/services/resources', () => ({
+  redis: { ping: jest.fn().mockResolvedValue('PONG') },
+  log: jest.fn(),
   db: {
+    $queryRaw: jest.fn().mockResolvedValue([]),
     order: { findFirst: jest.fn() },
     riderOffer: { findMany: jest.fn() }
   }
@@ -20,10 +25,12 @@ jest.mock('../src/modules/riders/location', () => ({
 jest.mock('../src/modules/dispatch/service', () => ({ acceptOffer: jest.fn(), expireOffer: jest.fn() }));
 
 import { createBusinessRouter } from '../src/routes/business';
+import { createApp } from '../src/app';
 import { createOrder } from '../src/modules/orders/service';
 import { askSupport } from '../src/modules/support/service';
 import { acceptOffer } from '../src/modules/dispatch/service';
 import { db } from '../src/services/resources';
+import { streamOrderTracking } from '../src/modules/tracking/http';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const context = {
@@ -66,4 +73,52 @@ test('reports an unavailable offer', async () => {
   jest.mocked(acceptOffer).mockResolvedValue(false);
   const response = await invoke('post', '/riders/:id/offers/:offerId/accept', {}, { id, offerId: id });
   expect(response.status).toHaveBeenCalledWith(409);
+});
+
+test('composes tracking and support HTTP routes using a test-only context', async () => {
+  // This fixture only supplies the application context for route composition tests.
+  const testOnlyContext = {
+    customerId: () => 'test-customer',
+    riderId: () => id,
+    actor: () => ({ role: 'CUSTOMER' as const, profileId: 'test-customer' })
+  };
+  jest.mocked(askSupport).mockResolvedValue({ answer: 'Order status: PLACED.', delayReason: 'UNKNOWN' });
+  jest.mocked(streamOrderTracking).mockImplementation(async (res) => {
+    res.status(204).end();
+    return true;
+  });
+  const server: Server = createApp(testOnlyContext).listen(0);
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address() as AddressInfo;
+  const base = 'http://127.0.0.1:' + address.port;
+  try {
+    const support = await fetch(base + '/api/support/ask', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ orderId: id, question: 'Where is my order?' })
+    });
+    expect(support.status).toBe(200);
+    expect(await support.json()).toEqual({ answer: 'Order status: PLACED.', delayReason: 'UNKNOWN' });
+    expect(askSupport).toHaveBeenCalledWith('test-customer', id, 'Where is my order?');
+
+    const tracking = await fetch(base + '/api/orders/' + id + '/track');
+    expect(tracking.status).toBe(204);
+    expect(streamOrderTracking).toHaveBeenCalledWith(expect.anything(), id, 'test-customer');
+    const spec = await (await fetch(base + '/docs/openapi.json')).json() as { paths: Record<string, Record<string, unknown>> };
+    expect(spec.paths['/api/orders/{id}/track']).toHaveProperty('get');
+    expect(spec.paths['/api/support/ask']).toHaveProperty('post');
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
+
+test('keeps business routes unmounted when no application context is supplied', async () => {
+  const server: Server = createApp().listen(0);
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  try {
+    const response = await fetch(base + '/api/support/ask', { method: 'POST' });
+    expect(response.status).toBe(404);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
 });

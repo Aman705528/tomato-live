@@ -8,6 +8,25 @@ const reply = (description: string, schema: object = { type: 'object' }) => ({ d
 const body = (schema: object) => ({ required: true, content: json(schema) });
 const errors = { '400': reply('Invalid request'), '404': reply('Not found'), '409': reply('Conflict') };
 const order = { type: 'object', properties: { id, status: { type: 'string' }, total: { type: 'number' } } };
+const trackingEvent = {
+  type: 'object',
+  required: ['id', 'status', 'assigned', 'rider', 'estimatedArrival', 'history', 'paymentStatus'],
+  properties: {
+    id, status: { type: 'string', enum: ['PLACED','ACCEPTED','READY','PICKED_UP','DELIVERED','CANCELLED'] },
+    assigned: { type: 'boolean' },
+    rider: { nullable: true, type: 'object', properties: {
+      lat: { type: 'number' }, lng: { type: 'number' }, timestamp: { type: 'string', format: 'date-time' }
+    } },
+    estimatedArrival: { nullable: true, type: 'string', format: 'date-time' },
+    history: { type: 'array', items: { type: 'object', properties: {
+      status: { type: 'string' }, createdAt: { type: 'string', format: 'date-time' }
+    } } },
+    paymentStatus: { nullable: true, type: 'string', enum: ['PENDING','SUCCEEDED','FAILED'] }
+  }
+};
+const delayReason = { type: 'string', enum: [
+  'RESTAURANT_PREPARATION_DELAY', 'RIDER_ASSIGNMENT_DELAY', 'RIDER_TRAVEL_DELAY', 'PAYMENT_DELAY', 'UNKNOWN'
+] };
 export const businessOpenapi = {
   ...openapi,
   info: { ...openapi.info, description: 'Public and business API endpoints.' },
@@ -31,8 +50,11 @@ export const businessOpenapi = {
       responses: { '200': reply('Updated order', order), ...errors }
     } },
     '/api/orders/{id}/track': { get: {
-      summary: 'Stream tracking events', description: 'SSE tracking events contain order status, rider location and ETA. Heartbeats are sent every 15 seconds.',
-      parameters: [pathId], responses: { '200': { description: 'Event stream', content: { 'text/event-stream': { schema: { type: 'string' } } } }, ...errors }
+      summary: 'Stream tracking events', description: 'SSE events use event: tracking and JSON data containing the TrackingEvent schema. Heartbeats are sent every 15 seconds.',
+      parameters: [pathId], responses: { '200': {
+        description: 'Event stream',
+        content: { 'text/event-stream': { schema: { type: 'string' }, 'x-sse-event-schema': { $ref: '#/components/schemas/TrackingEvent' } } }
+      }, ...errors }
     } },
     '/api/riders/{id}/location': { post: {
       summary: 'Send a rider location', parameters: [pathId],
@@ -55,7 +77,13 @@ export const businessOpenapi = {
     '/api/support/ask': { post: {
       summary: 'Ask about an order', requestBody: body({ type: 'object', required: ['orderId','question'], properties: {
         orderId: id, question: { type: 'string', minLength: 1, maxLength: 1000 }
-      } }), responses: { '200': reply('Support answer', { type: 'object', properties: { answer: { type: 'string' }, delayReason: { type: 'string' } } }), ...errors }
+      } }), responses: { '200': reply('Support answer', { type: 'object', required: ['answer','delayReason'], properties: {
+        answer: { type: 'string' }, delayReason
+      } }), ...errors }
     } }
+  },
+  components: {
+    ...openapi.components,
+    schemas: { ...openapi.components.schemas, TrackingEvent: trackingEvent, DelayReason: delayReason }
   }
 };
