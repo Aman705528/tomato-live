@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "rootDir": ".", "outDir": "dist-sim" },
+  "include": ["src/**/*.ts", "scripts/simulate.ts"]
+}

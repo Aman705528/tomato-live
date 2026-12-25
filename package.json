@@ -1,0 +1,30 @@
+{
+  "name": "tomato-live",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node scripts/run-tests.cjs",
+    "prisma:generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "start": "node dist/server.js",
+    "worker": "node dist/workers/dispatch.js",
+    "simulate": "tsc -p tsconfig.simulate.json && node --env-file=.env dist-sim/scripts/simulate.js --confirm-local"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "bullmq": "^5.60.0",
+    "express": "^5.1.0",
+    "ioredis": "^5.7.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/jest": "^29.5.0",
+    "@types/node": "^22.0.0",
+    "jest": "^29.7.0",
+    "prisma": "^6.19.0",
+    "ts-jest": "^29.4.0",
+    "typescript": "^5.9.0"
+  }
+}
