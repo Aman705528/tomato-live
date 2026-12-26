@@ -103,3 +103,44 @@ test('rejects duplicate event ID associated with another order', async () => {
     applyPaymentEvent(event)
   ).rejects.toThrow('Payment event belongs to another order');
 });
+
+
+test('rejects an empty payment event ID', async () => {
+  await expect(
+    applyPaymentEvent({ ...event, id: '' })
+  ).rejects.toThrow();
+
+  expect(mockTx.paymentEvent.create).not.toHaveBeenCalled();
+  expect(mockTx.payment.update).not.toHaveBeenCalled();
+});
+
+test('rejects payment event IDs longer than 200 characters', async () => {
+  await expect(
+    applyPaymentEvent({ ...event, id: 'e'.repeat(201) })
+  ).rejects.toThrow();
+
+  expect(mockTx.paymentEvent.create).not.toHaveBeenCalled();
+});
+
+test('rejects an invalid order UUID', async () => {
+  await expect(
+    applyPaymentEvent({
+      ...event,
+      data: { ...event.data, order_id: 'invalid-order-id' }
+    })
+  ).rejects.toThrow();
+
+  expect(mockTx.payment.update).not.toHaveBeenCalled();
+});
+
+test('rejects unsupported payment event types', async () => {
+  await expect(
+    applyPaymentEvent({
+      ...event,
+      type: 'payment.failed' as 'payment.succeeded'
+    })
+  ).rejects.toThrow();
+
+  expect(mockTx.paymentEvent.create).not.toHaveBeenCalled();
+});
+
