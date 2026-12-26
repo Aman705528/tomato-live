@@ -1,12 +1,23 @@
 FROM node:24-bookworm-slim
+
 WORKDIR /app
+
+RUN apt-get update && apt-get install -y openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY package*.json ./
 RUN npm install
+
 COPY prisma ./prisma
 RUN npx prisma generate
+
 COPY tsconfig.json ./
 COPY src ./src
+
 RUN npm run build
+
 USER node
+
 EXPOSE 3000
-CMD ["node", "dist/server.js"]
+
+CMD ["sh", "-c", "npm run migrate && npm start"]
