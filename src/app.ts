@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
+import path from 'node:path';
 import { ZodError } from 'zod';
 import { db, redis, log } from './services/resources';
 import { catalogRouter } from './modules/restaurants/catalog';
@@ -34,6 +35,7 @@ app.get('/docs', (_req, res) => {
   const contract = context ? '' : '<p><a href="/docs/business.openapi.json">Business API integration contract</a> (not mounted in the standalone server)</p>';
   res.type('html').send('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tomato Live API</title></head><body><h1>Tomato Live API</h1><p>API reference</p><ul>' + entries + '</ul><a href="/docs/openapi.json">OpenAPI 3 specification</a>' + contract + '</body></html>');
 });
+app.use(express.static(path.join(__dirname, '..', 'client')));
 app.use((_req, res) => { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }); });
 const errors: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
   if (error instanceof DomainError) {

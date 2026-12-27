@@ -35,3 +35,16 @@ test('serves a menu and documents the API', async () => {
   expect((await fetch(base + '/api/restaurants/invalid/menu')).status).toBe(400);
   expect((await fetch(base + '/docs/openapi.json')).status).toBe(200);
 });
+test('serves the browser application assets', async () => {
+  const page = await fetch(base + '/');
+  expect(page.status).toBe(200);
+  expect(page.headers.get('content-type')).toContain('text/html');
+  expect(await page.text()).toContain('Tomato Live');
+  const script = await fetch(base + '/app.js');
+  expect(script.status).toBe(200);
+  expect(script.headers.get('content-type')).toContain('javascript');
+  expect(await script.text()).toContain('/api/restaurants?limit=100');
+  const styles = await fetch(base + '/styles.css');
+  expect(styles.status).toBe(200);
+  expect(styles.headers.get('content-type')).toContain('text/css');
+});

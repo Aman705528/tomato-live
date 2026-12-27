@@ -13,6 +13,7 @@ RUN npx prisma generate
 
 COPY tsconfig.json ./
 COPY src ./src
+COPY client ./client
 
 RUN npm run build
 

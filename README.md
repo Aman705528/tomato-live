@@ -20,6 +20,7 @@ The project uses Node.js, TypeScript, Express, PostgreSQL, Prisma, Redis, and Bu
 - Deterministic customer support responses
 - PostgreSQL database with Prisma ORM
 - OpenAPI documentation
+- Browser app for the public restaurant catalog and menu
 
 ## Technology Stack
 
@@ -223,6 +224,10 @@ Start the API server:
 ```bash
 node --env-file=.env dist/server.js
 ```
+
+Open [http://localhost:3000](http://localhost:3000) to use the browser app. It loads the service health, restaurant list, search results, and menu items from the existing Express API. No frontend build step or additional package install is needed.
+
+The current browser app is a read-only restaurant and menu browser. Order placement and role-based screens are unavailable while the standalone server has no business request context.
 
 Start the dispatch worker separately:
 

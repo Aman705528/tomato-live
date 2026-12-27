@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8f2">
+  <title>Tomato Live — Local restaurants</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Tomato Live home">
+      <span class="brand-mark" aria-hidden="true">t</span>
+      <span>tomato<span class="brand-light">live</span></span>
+    </a>
+    <a class="docs-link" href="/docs">API docs <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="sparkle" aria-hidden="true">✦</span> FRESH FROM YOUR NEIGHBOURHOOD</p>
+        <h1 id="hero-title">Good food.<br><span>Good mood.</span></h1>
+        <p class="hero-description">Find a local favourite and see what's on the menu today.</p>
+        <a class="browse-button" href="#restaurants">Explore restaurants <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="sun-disc"></div>
+        <div class="plate"><div class="plate-inner"><div class="tomato">🍅</div><div class="leaf leaf-one">✦</div><div class="leaf leaf-two">✦</div></div></div>
+        <span class="floating-note note-top">made with care</span>
+        <span class="floating-note note-bottom">fresh &amp; local</span>
+        <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span>
+      </div>
+    </section>
+
+    <section class="catalog section-wrap" id="restaurants" aria-labelledby="catalog-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">THE NEIGHBOURHOOD TABLE</p>
+          <h2 id="catalog-title">Restaurants near you</h2>
+        </div>
+        <div class="service-state" id="service-state" role="status" aria-live="polite">
+          <span class="state-dot"></span><span id="service-label">Connecting to kitchen…</span>
+        </div>
+      </div>
+
+      <div class="catalog-tools">
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <span class="visually-hidden">Search restaurants</span>
+          <input id="restaurant-search" type="search" placeholder="Search restaurants" autocomplete="off">
+        </label>
+        <span class="results-count" id="results-count"></span>
+      </div>
+
+      <div id="restaurant-list" class="restaurant-grid" aria-live="polite">
+        <div class="loading-card"><span class="loader"></span><span>Finding local favourites…</span></div>
+      </div>
+      <div id="empty-state" class="empty-state" hidden>
+        <span aria-hidden="true">🍽️</span>
+        <h3>No restaurants yet</h3>
+        <p>When restaurants are added to the menu, they'll show up here.</p>
+        <button class="text-button" id="reload-button" type="button">Check again</button>
+      </div>
+    </section>
+
+    <section class="note section-wrap">
+      <span class="note-icon" aria-hidden="true">✳</span>
+      <div><strong>A little note from us</strong><p>This preview shows restaurants and menus currently available in the local service.</p></div>
+      <a href="/docs">Explore the API <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+
+  <dialog id="menu-dialog" class="menu-dialog" aria-labelledby="menu-title">
+    <div class="dialog-top"><span class="dialog-kicker">ON THE MENU</span><button id="close-menu" class="close-button" type="button" aria-label="Close menu">×</button></div>
+    <h2 id="menu-title"></h2>
+    <p class="dialog-subtitle">Available today</p>
+    <div id="menu-items" class="menu-items"></div>
+    <p id="menu-empty" class="menu-empty" hidden>No available items on this menu yet.</p>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer><span class="brand brand-small"><span class="brand-mark" aria-hidden="true">t</span><span>tomato<span class="brand-light">live</span></span></span><span>Made for good food days.</span><span>Local preview</span></footer>
+</body>
+</html>
